@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Shop International - Premium Gaming Cards & Digital Goods</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Alpine.js for interactivity -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+    <!-- Supabase Client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Custom Config -->
+    <script src="config.js"></script>
+
+    <style>
+        [x-cloak] { display: none !important; }
+
+        .hero-gradient {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .card-hover {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-gray-50" x-data="appData()" x-init="init()">
+
+    <!-- Navigation -->
+    <nav class="bg-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <!-- Logo -->
+                <div class="flex items-center">
+                    <a href="index.html" class="flex items-center space-x-2">
+                        <i class="fas fa-gamepad text-3xl text-purple-600"></i>
+                        <span class="text-xl font-bold text-gray-800">Game Shop</span>
+                    </a>
+                </div>
+
+                <!-- Navigation Links -->
+                <div class="hidden md:flex items-center space-x-8">
+                    <a href="index.html" class="text-gray-700 hover:text-purple-600 font-medium" x-text="t('nav.home')">Home</a>
+                    <a href="shop.html" class="text-gray-700 hover:text-purple-600 font-medium" x-text="t('nav.shop')">Shop</a>
+                    <a href="#categories" class="text-gray-700 hover:text-purple-600 font-medium" x-text="t('nav.categories')">Categories</a>
+                    <a href="#about" class="text-gray-700 hover:text-purple-600 font-medium" x-text="t('nav.about')">About</a>
+                </div>
+
+                <!-- Right Side -->
+                <div class="flex items-center space-x-4">
+                    <!-- Language Switcher -->
+                    <div class="relative" x-data="{ open: false }">
+                        <button @click="open = !open" class="flex items-center space-x-1 text-gray-700 hover:text-purple-600">
+                            <i class="fas fa-globe"></i>
+                            <span x-text="currentLanguage.toUpperCase()">EN</span>
+                            <i class="fas fa-chevron-down text-xs"></i>
+                        </button>
+                        <div x-show="open" @click.away="open = false" x-cloak
+                             class="absolute right-0 mt-2 w-32 bg-white rounded-lg shadow-lg py-2">
+                            <template x-for="lang in APP_CONFIG.supportedLanguages" :key="lang">
+                                <button @click="changeLanguage(lang); open = false"
+                                        class="block w-full text-left px-4 py-2 hover:bg-purple-50"
+                                        :class="{ 'bg-purple-100': currentLanguage === lang }">
+                                    <span x-text="lang.toUpperCase()"></span>
+                                </button>
+                            </template>
+                        </div>
+                    </div>
+
+                    <!-- Currency Switcher -->
+                    <div class="relative" x-data="{ open: false }">
+                        <button @click="open = !open" class="flex items-center space-x-1 text-gray-700 hover:text-purple-600">
+                            <i class="fas fa-dollar-sign"></i>
+                            <span x-text="currentCurrency">USD</span>
+                            <i class="fas fa-chevron-down text-xs"></i>
+                        </button>
+                        <div x-show="open" @click.away="open = false" x-cloak
+                             class="absolute right-0 mt-2 w-32 bg-white rounded-lg shadow-lg py-2 max-h-64 overflow-y-auto">
+                            <template x-for="currency in APP_CONFIG.supportedCurrencies" :key="currency">
+                                <button @click="changeCurrency(currency); open = false"
+                                        class="block w-full text-left px-4 py-2 hover:bg-purple-50"
+                                        :class="{ 'bg-purple-100': currentCurrency === currency }">
+                                    <span x-text="currency"></span>
+                                </button>
+                            </template>
+                        </div>
+                    </div>
+
+                    <!-- Cart -->
+                    <a href="cart.html" class="relative text-gray-700 hover:text-purple-600">
+                        <i class="fas fa-shopping-cart text-xl"></i>
+                        <span x-show="cartCount > 0"
+                              class="absolute -top-2 -right-2 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center"
+                              x-text="cartCount">0</span>
+                    </a>
+
+                    <!-- User Menu -->
+                    <div class="relative" x-data="{ open: false }">
+                        <button @click="open = !open" class="text-gray-700 hover:text-purple-600">
+                            <i class="fas fa-user text-xl"></i>
+                        </button>
+                        <div x-show="open" @click.away="open = false" x-cloak
+                             class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg py-2">
+                            <template x-if="!user">
+                                <div>
+                                    <a href="login.html" class="block px-4 py-2 hover:bg-purple-50" x-text="t('nav.login')">Login</a>
+                                    <a href="register.html" class="block px-4 py-2 hover:bg-purple-50" x-text="t('nav.register')">Register</a>
+                                </div>
+                            </template>
+                            <template x-if="user">
+                                <div>
+                                    <a href="profile.html" class="block px-4 py-2 hover:bg-purple-50" x-text="t('nav.profile')">Profile</a>
+                                    <a href="orders.html" class="block px-4 py-2 hover:bg-purple-50" x-text="t('nav.orders')">Orders</a>
+                                    <button @click="logout()" class="block w-full text-left px-4 py-2 hover:bg-purple-50" x-text="t('nav.logout')">Logout</button>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mobile Menu Button -->
+                <div class="md:hidden flex items-center">
+                    <button @click="mobileMenuOpen = !mobileMenuOpen" class="text-gray-700">
+                        <i class="fas fa-bars text-xl"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile Menu -->
+        <div x-show="mobileMenuOpen" x-cloak class="md:hidden bg-white border-t">
+            <div class="px-2 pt-2 pb-3 space-y-1">
+                <a href="index.html" class="block px-3 py-2 text-gray-700 hover:bg-purple-50 rounded" x-text="t('nav.home')">Home</a>
+                <a href="shop.html" class="block px-3 py-2 text-gray-700 hover:bg-purple-50 rounded" x-text="t('nav.shop')">Shop</a>
+                <a href="#categories" class="block px-3 py-2 text-gray-700 hover:bg-purple-50 rounded" x-text="t('nav.categories')">Categories</a>
+                <a href="#about" class="block px-3 py-2 text-gray-700 hover:bg-purple-50 rounded" x-text="t('nav.about')">About</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero-gradient text-white py-20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center animate-fade-in">
+                <h1 class="text-5xl md:text-6xl font-bold mb-6" x-text="t('hero.title')">
+                    Premium Gaming Cards & Digital Goods
+                </h1>
+                <p class="text-xl md:text-2xl mb-8 text-purple-100" x-text="t('hero.subtitle')">
+                    Instant delivery, best prices, 24/7 support
+                </p>
+                <div class="flex justify-center space-x-4">
+                    <a href="shop.html" class="bg-white text-purple-600 px-8 py-3 rounded-lg font-semibold hover:bg-purple-50 transition">
+                        <span x-text="t('hero.shop_now')">Shop Now</span>
+                        <i class="fas fa-arrow-right ml-2"></i>
+                    </a>
+                    <a href="#categories" class="border-2 border-white text-white px-8 py-3 rounded-lg font-semibold hover:bg-white hover:text-purple-600 transition">
+                        <span x-text="t('hero.browse')">Browse Categories</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section class="py-16 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                <div class="text-center">
+                    <div class="bg-purple-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-bolt text-purple-600 text-2xl"></i>
+                    </div>
+                    <h3 class="font-semibold text-lg mb-2" x-text="t('features.instant.title')">Instant Delivery</h3>
+                    <p class="text-gray-600" x-text="t('features.instant.desc')">Get your codes instantly</p>
+                </div>
+                <div class="text-center">
+                    <div class="bg-purple-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-shield-alt text-purple-600 text-2xl"></i>
+                    </div>
+                    <h3 class="font-semibold text-lg mb-2" x-text="t('features.secure.title')">Secure Payment</h3>
+                    <p class="text-gray-600" x-text="t('features.secure.desc')">100% secure transactions</p>
+                </div>
+                <div class="text-center">
+                    <div class="bg-purple-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-headset text-purple-600 text-2xl"></i>
+                    </div>
+                    <h3 class="font-semibold text-lg mb-2" x-text="t('features.support.title')">24/7 Support</h3>
+                    <p class="text-gray-600" x-text="t('features.support.desc')">Always here to help</p>
+                </div>
+                <div class="text-center">
+                    <div class="bg-purple-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-tags text-purple-600 text-2xl"></i>
+                    </div>
+                    <h3 class="font-semibold text-lg mb-2" x-text="t('features.prices.title')">Best Prices</h3>
+                    <p class="text-gray-600" x-text="t('features.prices.desc')">Competitive pricing</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Popular Products -->
+    <section class="py-16 bg-gray-50" id="categories">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-12">
+                <h2 class="text-4xl font-bold text-gray-800 mb-4" x-text="t('home.popular')">Popular Products</h2>
+                <p class="text-gray-600" x-text="t('home.popular_desc')">Most popular gaming cards and digital goods</p>
+            </div>
+
+            <!-- Products Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                <template x-for="product in products" :key="product.id">
+                    <div class="bg-white rounded-lg shadow-md overflow-hidden card-hover">
+                        <div class="aspect-w-16 aspect-h-9 bg-gray-200">
+                            <img :src="product.image_url || 'https://via.placeholder.com/400x300'"
+                                 :alt="product.name"
+                                 class="w-full h-48 object-cover">
+                        </div>
+                        <div class="p-4">
+                            <h3 class="font-semibold text-lg mb-2" x-text="product.name">Product Name</h3>
+                            <p class="text-gray-600 text-sm mb-3 line-clamp-2" x-text="product.description">Description</p>
+                            <div class="flex justify-between items-center">
+                                <span class="text-2xl font-bold text-purple-600" x-text="formatPrice(product.price)">$0.00</span>
+                                <a :href="'product.html?id=' + product.id"
+                                   class="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition">
+                                    <span x-text="t('product.view')">View</span>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+            </div>
+
+            <!-- View All Button -->
+            <div class="text-center mt-12">
+                <a href="shop.html" class="inline-block bg-purple-600 text-white px-8 py-3 rounded-lg font-semibold hover:bg-purple-700 transition">
+                    <span x-text="t('home.view_all')">View All Products</span>
+                    <i class="fas fa-arrow-right ml-2"></i>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-white py-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                <div>
+                    <h3 class="text-xl font-bold mb-4">Game Shop International</h3>
+                    <p class="text-gray-400">Your trusted source for gaming cards and digital goods worldwide.</p>
+                </div>
+                <div>
+                    <h4 class="font-semibold mb-4" x-text="t('footer.quick_links')">Quick Links</h4>
+                    <ul class="space-y-2">
+                        <li><a href="shop.html" class="text-gray-400 hover:text-white" x-text="t('nav.shop')">Shop</a></li>
+                        <li><a href="#categories" class="text-gray-400 hover:text-white" x-text="t('nav.categories')">Categories</a></li>
+                        <li><a href="#about" class="text-gray-400 hover:text-white" x-text="t('nav.about')">About</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-semibold mb-4" x-text="t('footer.support')">Support</h4>
+                    <ul class="space-y-2">
+                        <li><a href="#" class="text-gray-400 hover:text-white" x-text="t('footer.faq')">FAQ</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white" x-text="t('footer.contact')">Contact Us</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white" x-text="t('footer.terms')">Terms</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-semibold mb-4" x-text="t('footer.payment')">Payment Methods</h4>
+                    <div class="flex space-x-3 text-2xl">
+                        <i class="fab fa-cc-visa text-gray-400"></i>
+                        <i class="fab fa-cc-mastercard text-gray-400"></i>
+                        <i class="fab fa-cc-paypal text-gray-400"></i>
+                        <i class="fab fa-cc-stripe text-gray-400"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="border-t border-gray-700 mt-8 pt-8 text-center text-gray-400">
+                <p>&copy; 2024 Game Shop International. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- App JavaScript -->
+    <script src="js/supabase-client.js"></script>
+    <script src="js/translations.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>

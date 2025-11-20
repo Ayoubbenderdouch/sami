@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Game Shop International</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="config.js"></script>
+</head>
+<body class="bg-gradient-to-br from-purple-600 to-blue-500 min-h-screen flex items-center justify-center p-4" x-data="loginData()" x-init="checkIfLoggedIn()">
+
+    <div class="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md">
+        <!-- Logo -->
+        <div class="text-center mb-8">
+            <i class="fas fa-gamepad text-5xl text-purple-600 mb-4"></i>
+            <h1 class="text-3xl font-bold text-gray-800">Game Shop</h1>
+            <p class="text-gray-600 mt-2">Login to your account</p>
+        </div>
+
+        <!-- Error Message -->
+        <div x-show="errorMessage" class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
+            <span x-text="errorMessage"></span>
+        </div>
+
+        <!-- Login Form -->
+        <form @submit.prevent="handleLogin()">
+            <div class="mb-4">
+                <label class="block text-gray-700 font-semibold mb-2">
+                    <i class="fas fa-envelope mr-2"></i>Email
+                </label>
+                <input type="email" x-model="email" required
+                       class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-600 focus:border-transparent"
+                       placeholder="your@email.com">
+            </div>
+
+            <div class="mb-6">
+                <label class="block text-gray-700 font-semibold mb-2">
+                    <i class="fas fa-lock mr-2"></i>Password
+                </label>
+                <input type="password" x-model="password" required
+                       class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-600 focus:border-transparent"
+                       placeholder="Enter your password">
+            </div>
+
+            <button type="submit" :disabled="loading"
+                    class="w-full bg-purple-600 text-white py-3 rounded-lg hover:bg-purple-700 font-semibold transition disabled:opacity-50">
+                <span x-show="!loading">Login</span>
+                <span x-show="loading"><i class="fas fa-spinner fa-spin"></i> Logging in...</span>
+            </button>
+        </form>
+
+        <!-- Divider -->
+        <div class="my-6 flex items-center">
+            <div class="flex-1 border-t border-gray-300"></div>
+            <span class="px-4 text-gray-500">OR</span>
+            <div class="flex-1 border-t border-gray-300"></div>
+        </div>
+
+        <!-- Register Link -->
+        <div class="text-center">
+            <p class="text-gray-600">Don't have an account?</p>
+            <a href="register.html" class="text-purple-600 font-semibold hover:text-purple-700">Create Account</a>
+        </div>
+
+        <!-- Back to Home -->
+        <div class="mt-6 text-center">
+            <a href="index.html" class="text-gray-600 hover:text-gray-800">
+                <i class="fas fa-arrow-left mr-2"></i>Back to Home
+            </a>
+        </div>
+    </div>
+
+    <script src="js/supabase-client.js"></script>
+    <script src="js/translations.js"></script>
+    <script>
+        function loginData() {
+            return {
+                email: '',
+                password: '',
+                loading: false,
+                errorMessage: '',
+
+                async checkIfLoggedIn() {
+                    const user = await auth.getCurrentUser();
+                    if (user) {
+                        window.location.href = 'profile.html';
+                    }
+                },
+
+                async handleLogin() {
+                    this.loading = true;
+                    this.errorMessage = '';
+
+                    try {
+                        await auth.signIn(this.email, this.password);
+                        window.location.href = 'profile.html';
+                    } catch (error) {
+                        this.errorMessage = error.message || 'Login failed. Please check your credentials.';
+                    } finally {
+                        this.loading = false;
+                    }
+                }
+            };
+        }
+    </script>
+</body>
+</html>
